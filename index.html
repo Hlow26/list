@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团队任务板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0d;
+  --bg-card: #1a1a17;
+  --bg-card-hover: #1f1f1b;
+  --bg-input: #151512;
+  --text: #e8e4db;
+  --text-secondary: #9c9790;
+  --text-muted: #5e5a53;
+  --border: #292723;
+  --border-light: #22201d;
+  --accent: #ff5e3a;
+  --accent-dim: rgba(255,94,58,0.12);
+  --success: #6b9b76;
+  --success-dim: rgba(107,155,118,0.1);
+  --p0: #ff5e3a;
+  --p0-dim: rgba(255,94,58,0.12);
+  --p1: #5b9bd5;
+  --p1-dim: rgba(91,155,213,0.12);
+  --p2: #e5b84c;
+  --p2-dim: rgba(229,184,76,0.12);
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+  --shadow-lg: 0 2px 4px rgba(0,0,0,0.4), 0 8px 32px rgba(0,0,0,0.3);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --transition: 200ms cubic-bezier(0.4,0,0.2,1);
+}
+
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0 }
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, 'Noto Sans SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 24px 120px;
+  position: relative;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.header-left h1 {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.header-left .date {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.conn-status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+  flex-shrink: 0;
+  transition: background 300ms, box-shadow 300ms;
+  display: none;
+}
+.conn-status.on { display:block }
+.conn-status.connected { background: #6b9b76; box-shadow: 0 0 6px rgba(107,155,118,0.5) }
+.conn-status.reconnecting { background: #e5b84c; animation: connPulse 1.2s ease-in-out infinite }
+.conn-status.disconnected { background: #ff5e3a; animation: connPulse 2s ease-in-out infinite }
+@keyframes connPulse {
+  0%, 100% { opacity: 1 }
+  50% { opacity: 0.35 }
+}
+
+.team-dots { display: flex; gap: 6px }
+
+.team-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+  position: relative;
+}
+.team-dot:hover { transform: scale(1.12); box-shadow: 0 0 0 4px var(--c-dim) }
+.team-dot:active { transform: scale(0.95) }
+.team-dot.p0 { background: var(--p0); --c-dim: var(--p0-dim) }
+.team-dot.p1 { background: var(--p1); --c-dim: var(--p1-dim) }
+.team-dot.p2 { background: var(--p2); --c-dim: var(--p2-dim) }
+
+.settings-btn {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  transition: all var(--transition);
+  margin-left: 4px;
+}
+.settings-btn:hover { border-color: var(--text-muted); color: var(--text); background: var(--bg-card-hover) }
+
+.stats-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  text-align: center;
+  transition: all var(--transition);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card:hover { border-color: var(--text-muted); background: var(--bg-card-hover) }
+.stat-card.active { border-color: var(--accent); background: var(--accent-dim) }
+
+.stat-card .stat-value {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 22px; font-weight: 700;
+  letter-spacing: -0.02em; line-height: 1;
+}
+.stat-card .stat-label {
+  font-size: 11px; color: var(--text-muted);
+  margin-top: 4px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.stat-card .stat-bar {
+  position: absolute; bottom: 0; left: 0;
+  height: 3px; border-radius: 0 2px 0 0;
+  transition: width 400ms cubic-bezier(0.4,0,0.2,1);
+}
+
+.filter-tabs {
+  display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap;
+}
+
+.filter-tab {
+  padding: 7px 14px; border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: inherit; white-space: nowrap;
+}
+.filter-tab:hover { border-color: var(--text-muted); color: var(--text) }
+.filter-tab.active { background: var(--text); color: var(--bg); border-color: var(--text) }
+
+.task-list { display: flex; flex-direction: column; gap: 8px }
+
+.task-card {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all var(--transition);
+  position: relative; overflow: hidden;
+  animation: taskEnter 350ms cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes taskEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98) }
+  to { opacity: 1; transform: translateY(0) scale(1) }
+}
+
+.task-card:hover { border-color: var(--text-muted); background: var(--bg-card-hover) }
+.task-card.completed { opacity: 0.55 }
+.task-card.completed .task-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
+  text-decoration-thickness: 1px;
+}
+.task-card.removing {
+  animation: taskRemove 250ms cubic-bezier(0.4,0,0.2,1) forwards;
+}
+@keyframes taskRemove {
+  to { opacity: 0; transform: translateX(40px) scale(0.95); max-height:0; padding:0 16px; margin:0; border-width:0 }
+}
+
+.checkbox-wrap { flex-shrink: 0; position: relative }
+
+.task-checkbox {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  transition: all 250ms cubic-bezier(0.4,0,0.2,1);
+  position: relative; flex-shrink: 0;
+  appearance: none; -webkit-appearance: none;
+}
+.task-checkbox:hover { border-color: var(--text-muted); transform: scale(1.08) }
+.task-checkbox:checked {
+  border-color: var(--check-color);
+  background: var(--check-color);
+  animation: checkBounce 350ms cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes checkBounce {
+  0% { transform: scale(1) }
+  30% { transform: scale(0.85) }
+  60% { transform: scale(1.15) }
+  100% { transform: scale(1) }
+}
+.task-checkbox:checked::after {
+  content: '';
+  position: absolute; top: 4px; left: 6px;
+  width: 6px; height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.particle {
+  position: fixed;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  pointer-events: none; z-index: 100;
+  animation: particleBurst 500ms cubic-bezier(0,0.6,0.2,1) both;
+}
+@keyframes particleBurst {
+  0% { transform: translate(0,0) scale(1); opacity: 1 }
+  100% { transform: translate(var(--dx),var(--dy)) scale(0); opacity: 0 }
+}
+
+.task-content { flex: 1; min-width: 0 }
+
+.task-title {
+  font-size: 14.5px; font-weight: 500;
+  color: var(--text);
+  transition: color var(--transition);
+  word-break: break-word;
+}
+
+.task-meta {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 5px; flex-wrap: wrap;
+}
+
+.task-assignee {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600;
+  color: var(--a-color);
+}
+.task-assignee::before {
+  content: ''; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--a-color);
+}
+
+.priority-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0 }
+.priority-high { background: #ff5e3a }
+.priority-medium { background: #e5b84c }
+.priority-low { background: #7ba587 }
+
+.task-due { font-size: 11px; color: var(--text-muted) }
+.task-due.overdue { color: #ff5e3a; font-weight: 600 }
+
+.task-time { font-size: 11px; color: var(--text-muted) }
+
+.task-delete {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: none; background: transparent;
+  color: var(--text-muted); cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: all var(--transition); flex-shrink: 0;
+}
+.task-card:hover .task-delete { opacity: 1 }
+.task-delete:hover { background: rgba(255,94,58,0.15); color: #ff5e3a }
+
+.empty-state {
+  text-align: center; padding: 60px 20px; display: none;
+}
+.empty-state.visible { display: block }
+
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6 }
+.empty-state h3 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 18px; color: var(--text-secondary); margin-bottom: 6px;
+}
+.empty-state p { font-size: 13px; color: var(--text-muted) }
+
+.loading-spinner {
+  text-align: center; padding: 60px 20px;
+}
+.spinner {
+  width: 28px; height: 28px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--text-muted);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg) } }
+
+.add-form {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 48px); max-width: 592px;
+  z-index: 100;
+}
+
+.add-form-inner {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  transition: all 250ms cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+}
+.add-form-inner.expanded { border-color: var(--text-muted) }
+
+.add-input-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 16px;
+}
+
+.add-input {
+  flex: 1; background: transparent; border: none;
+  color: var(--text); font-size: 14.5px;
+  font-family: inherit; font-weight: 500; outline: none;
+  padding: 8px 0;
+}
+.add-input::placeholder { color: var(--text-muted); font-weight: 400 }
+
+.add-submit {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: none; background: var(--accent);
+  color: #fff; font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all var(--transition);
+  font-family: inherit; line-height: 1;
+}
+.add-submit:hover { filter: brightness(1.1); transform: scale(1.05) }
+.add-submit:active { transform: scale(0.95) }
+.add-submit:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none }
+
+.add-extras {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 0 16px 14px;
+  max-height: 0; overflow: hidden;
+  transition: max-height 250ms cubic-bezier(0.4,0,0.2,1), padding 250ms cubic-bezier(0.4,0,0.2,1);
+}
+.add-form-inner.expanded .add-extras { max-height: 120px; padding-top: 2px }
+
+.assignee-select { display: flex; gap: 6px }
+
+.assignee-btn {
+  flex: 1; padding: 8px 6px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: inherit; text-align: center;
+}
+.assignee-btn:hover { border-color: var(--text-muted); color: var(--text) }
+.assignee-btn.selected { color: #fff; border-color: transparent }
+.assignee-btn.selected.p0 { background: var(--p0); border-color: var(--p0) }
+.assignee-btn.selected.p1 { background: var(--p1); border-color: var(--p1) }
+.assignee-btn.selected.p2 { background: var(--p2); border-color: var(--p2) }
+
+.priority-date-row { display: flex; gap: 8px }
+.priority-select { flex: 1; display: flex; gap: 4px }
+
+.priority-btn {
+  flex: 1; padding: 8px 4px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11px; font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: inherit; text-align: center;
+}
+.priority-btn:hover { border-color: var(--text-muted); color: var(--text) }
+.priority-btn.selected.high { background: rgba(255,94,58,0.15); border-color: #ff5e3a; color: #ff5e3a }
+.priority-btn.selected.medium { background: rgba(229,184,76,0.15); border-color: #e5b84c; color: #e5b84c }
+.priority-btn.selected.low { background: rgba(123,165,135,0.15); border-color: #7ba587; color: #7ba587 }
+
+.date-input {
+  flex: 1; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px; font-family: inherit;
+  cursor: pointer; outline: none;
+  transition: all var(--transition);
+  color-scheme: dark;
+}
+.date-input:hover { border-color: var(--text-muted) }
+.date-input:focus { border-color: var(--accent) }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn 200ms ease;
+}
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  width: calc(100% - 48px); max-width: 400px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 300ms cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px) }
+  to { opacity: 1; transform: scale(1) translateY(0) }
+}
+
+.modal h2 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 20px; margin-bottom: 20px;
+}
+
+.modal-field { margin-bottom: 16px }
+.modal-field label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: var(--text-muted); margin-bottom: 6px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.modal-field input {
+  width: 100%; padding: 10px 14px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input); color: var(--text);
+  font-size: 14px; font-family: inherit; outline: none;
+  transition: all var(--transition);
+}
+.modal-field input:focus { border-color: var(--accent) }
+
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px }
+
+.btn {
+  padding: 10px 20px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all var(--transition);
+  font-family: inherit; border: none;
+}
+.btn-primary { background: var(--accent); color: #fff }
+.btn-primary:hover { filter: brightness(1.1) }
+.btn-secondary {
+  background: var(--bg-input); color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--text-muted); color: var(--text) }
+
+.toast {
+  position: fixed; top: 24px; left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 12px 24px;
+  font-size: 14px; font-weight: 600;
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  z-index: 300;
+  transition: transform 350ms cubic-bezier(0.4,0,0.2,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0) }
+
+@media (max-width: 500px) {
+  .app { padding: 24px 16px 120px }
+  .stats-bar { grid-template-columns: 1fr 1fr; gap: 6px }
+  .stat-card { padding: 12px 10px }
+  .stat-card .stat-value { font-size: 18px }
+  .add-form { width: calc(100% - 32px) }
+  .add-extras { grid-template-columns: 1fr }
+  .header-left h1 { font-size: 24px }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <div class="header-left">
+      <h1>任务板</h1>
+      <div class="date" id="dateDisplay"></div>
+    </div>
+    <div class="header-right">
+      <span class="conn-status" id="connStatus" title="同步状态"></span>
+      <div class="team-dots" id="teamDots"></div>
+      <button class="settings-btn" id="settingsBtn" title="设置">&#9881;</button>
+    </div>
+  </header>
+
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div class="filter-tabs" id="filterTabs"></div>
+
+  <div class="task-list" id="taskList"></div>
+
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">&#9744;</div>
+    <h3 id="emptyTitle">还没有任务</h3>
+    <p id="emptyDesc">在下方添加第一个任务，开始高效协作</p>
+  </div>
+
+  <div class="loading-spinner" id="loadingSpinner" style="display:none">
+    <div class="spinner"></div>
+    <p style="font-size:13px;color:var(--text-muted)">同步任务中...</p>
+  </div>
+</div>
+
+<div class="add-form">
+  <div class="add-form-inner" id="addFormInner">
+    <div class="add-input-row">
+      <input type="text" class="add-input" id="addInput" placeholder="添加新任务，按 Enter 提交..." autocomplete="off">
+      <button class="add-submit" id="addSubmit">+</button>
+    </div>
+    <div class="add-extras">
+      <div class="assignee-select" id="assigneeSelect"></div>
+      <div class="priority-date-row">
+        <div class="priority-select" id="prioritySelect"></div>
+        <input type="date" class="date-input" id="dateInput">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+// ─── Supabase 配置 ───────────────────────────
+// 替换为你的 Supabase 项目 URL 和 anon key
+// 在 https://app.supabase.com → 你的项目 → Settings → API 中找到
+// 留空则自动使用本地存储模式（仅当前浏览器可用）
+const SUPABASE_CONFIG = {
+  url: 'https://dlxfyfwycvmtsbxrvcdo.supabase.co',
+  anonKey: 'sb_publishable_xBkxPAlApcyFke88BLcxhQ_Tattem38',
+};
+
+// ─── 初始化 Supabase 客户端 ──────────────────
+let db = null;
+let useSupabase = false;
+
+(function initSupabase() {
+  if (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey &&
+      SUPABASE_CONFIG.url !== '' && SUPABASE_CONFIG.anonKey !== '') {
+    try {
+      // supabase 全局对象由 CDN 脚本提供
+      const createClient = window.supabase?.createClient;
+      if (!createClient) {
+        console.warn('Supabase SDK 未加载，回退到本地存储模式');
+        return;
+      }
+      db = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+        realtime: { params: { eventsPerSecond: 10 } }
+      });
+      useSupabase = true;
+      document.getElementById('connStatus').classList.add('on', 'reconnecting');
+      document.getElementById('connStatus').title = '正在连接...';
+      console.log('%c◉ Supabase 模式%c — 任务数据将在所有设备间实时同步',
+        'color:#6b9b76;font-weight:700', '');
+    } catch (e) {
+      console.warn('Supabase 初始化失败，回退到本地存储模式:', e.message);
+      useSupabase = false;
+    }
+  } else {
+    console.log('%c◉ 本地存储模式%c — 配置 Supabase 后可多设备共享',
+      'color:#e5b84c;font-weight:700', '');
+    console.log('%c  打开 index.html 编辑 SUPABASE_CONFIG 填入你的项目信息',
+      'color:#5e5a53;font-size:11px');
+  }
+})();
+
+// ─── 数据常量 ────────────────────────────────
+const STORAGE_KEY = 'team-tasks-data';
+const STORAGE_TEAM = 'team-members';
+
+const defaultTeam = [
+  { name: '阿杰', color: '#ff5e3a', emoji: '🐯' },
+  { name: '小林', color: '#5b9bd5', emoji: '🐼' },
+  { name: '大鹏', color: '#e5b84c', emoji: '🦅' },
+];
+
+// ─── 状态 ────────────────────────────────────
+let team = loadTeam();
+let tasks = [];
+let filter = 'all';
+let selectedAssignee = 0;
+let selectedPriority = 'medium';
+let toastTimer = null;
+let initialLoadDone = false;
+
+// ─── 本地存储（fallback） ────────────────────
+function loadTeam() {
+  try {
+    const d = localStorage.getItem(STORAGE_TEAM);
+    if (d) return JSON.parse(d);
+  } catch(e) {}
+  return [...defaultTeam];
+}
+
+function saveTeam() {
+  localStorage.setItem(STORAGE_TEAM, JSON.stringify(team));
+}
+
+function loadLocalTasks() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    return d ? JSON.parse(d) : [];
+  } catch(e) { return [] }
+}
+
+function saveLocalTasks() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
+// ─── Supabase 数据操作 ───────────────────────
+async function fetchTasks() {
+  if (!db) return;
+  const { data, error } = await db
+    .from('tasks')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('获取任务失败:', error.message);
+    updateConnStatus('disconnected');
+    showToast('同步失败，请检查网络');
+    return;
+  }
+  tasks = data || [];
+  updateConnStatus('connected');
+}
+
+async function supabaseAddTask(taskData) {
+  const { data, error } = await db
+    .from('tasks')
+    .insert({
+      title: taskData.title,
+      completed: false,
+      assignee: taskData.assignee,
+      priority: taskData.priority,
+      due_date: taskData.due_date || null,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function supabaseUpdateTask(id, updates) {
+  const { error } = await db
+    .from('tasks')
+    .update(updates)
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+async function supabaseDeleteTask(id) {
+  const { error } = await db
+    .from('tasks')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+// ─── Server API 模式 ─────────────────────────
+let useServer = false;
+
+async function apiFetchTasks() {
+  const res = await fetch('/api/tasks');
+  if (!res.ok) throw new Error('获取任务失败');
+  tasks = await res.json();
+}
+
+async function apiAddTask(taskData) {
+  const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const res = await fetch('/api/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...taskData, id }),
+  });
+  if (!res.ok) throw new Error('添加失败');
+  return await res.json();
+}
+
+async function apiUpdateTask(id, updates) {
+  const res = await fetch('/api/tasks/' + encodeURIComponent(id), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  if (!res.ok) throw new Error('更新失败');
+}
+
+async function apiDeleteTask(id) {
+  const res = await fetch('/api/tasks/' + encodeURIComponent(id), { method: 'DELETE' });
+  if (!res.ok) throw new Error('删除失败');
+}
+
+// ─── 实时订阅 ────────────────────────────────
+let realtimeChannel = null;
+
+function subscribeToRealtime() {
+  if (!db) return;
+
+  realtimeChannel = db
+    .channel('tasks-realtime')
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'tasks' },
+      handleRealtimeChange
+    )
+    .subscribe((status) => {
+      switch (status) {
+        case 'SUBSCRIBED':
+          updateConnStatus('connected');
+          break;
+        case 'CHANNEL_ERROR':
+        case 'TIMED_OUT':
+          updateConnStatus('disconnected');
+          break;
+        case 'CLOSED':
+          updateConnStatus('reconnecting');
+          break;
+      }
+    });
+}
+
+function handleRealtimeChange(payload) {
+  if (!initialLoadDone) return;
+
+  const { eventType, new: newRow, old: oldRow } = payload;
+
+  switch (eventType) {
+    case 'INSERT': {
+      const exists = tasks.findIndex(t => t.id === newRow.id);
+      if (exists >= 0) {
+        // 我们自己的乐观更新已添加，用服务器数据覆盖
+        tasks[exists] = newRow;
+      } else {
+        tasks.unshift(newRow);
+      }
+      break;
+    }
+    case 'UPDATE': {
+      const idx = tasks.findIndex(t => t.id === newRow.id);
+      if (idx >= 0) {
+        tasks[idx] = newRow;
+      }
+      break;
+    }
+    case 'DELETE': {
+      tasks = tasks.filter(t => t.id !== oldRow.id);
+      break;
+    }
+  }
+
+  renderStats();
+  renderTasks();
+  checkAllDone();
+}
+
+function updateConnStatus(status) {
+  const el = document.getElementById('connStatus');
+  el.classList.remove('connected', 'reconnecting', 'disconnected');
+  el.classList.add(status);
+  el.title = {
+    connected: '已连接 · 实时同步中',
+    reconnecting: '重新连接中...',
+    disconnected: '连接断开',
+  }[status] || '';
+}
+
+// ─── 辅助函数 ────────────────────────────────
+function timeAgo(ts) {
+  if (!ts) return '';
+  const date = new Date(ts);
+  if (isNaN(date.getTime())) return '';
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return `${mins}分钟前`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}小时前`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}天前`;
+  return date.toLocaleDateString('zh-CN', { month:'short', day:'numeric' });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  const diff = d - now;
+  const days = diff / 86400000;
+  if (days < 0) return '已逾期';
+  if (days === 0) return '今天到期';
+  if (days === 1) return '明天到期';
+  if (days < 7) return `${Math.floor(days)}天后到期`;
+  return d.toLocaleDateString('zh-CN', { month:'short', day:'numeric' });
+}
+
+function todayCN() {
+  const now = new Date();
+  const d = ['日','一','二','三','四','五','六'];
+  return `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 星期${d[now.getDay()]}`;
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function isOverdue(task) {
+  if (!task.due_date || task.completed) return false;
+  return new Date(task.due_date + 'T00:00:00') < new Date().setHours(0,0,0,0);
+}
+
+// ─── 渲染 ────────────────────────────────────
+function $(s) { return document.querySelector(s) }
+
+function renderAll() {
+  renderDate();
+  renderTeamDots();
+  renderStats();
+  renderFilters();
+  renderTasks();
+  renderAddForm();
+}
+
+function renderDate() {
+  $('#dateDisplay').textContent = todayCN();
+}
+
+function renderTeamDots() {
+  $('#teamDots').innerHTML = team.map((m, i) =>
+    `<div class="team-dot p${i}" title="${escHtml(m.name)}" onclick="window.setFilter('person-${i}')">${m.emoji}</div>`
+  ).join('');
+}
+
+function renderStats() {
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.completed).length;
+  const overdue = tasks.filter(t => isOverdue(t)).length;
+  const pct = total ? Math.round((completed / total) * 100) : 0;
+
+  const stats = [
+    { label: '全部', value: total ? `${pct}%` : '--', barPct: pct, barColor: 'var(--text)', active: filter === 'all', filterKey: 'all' },
+    { label: '已完成', value: completed, barPct: total ? (completed/total*100) : 0, barColor: 'var(--success)', active: filter === 'completed', filterKey: 'completed' },
+    { label: '进行中', value: total - completed, barPct: total ? ((total-completed)/total*100) : 0, barColor: 'var(--accent)', active: filter === 'active', filterKey: 'active' },
+    { label: '逾期', value: overdue, barPct: total ? (overdue/total*100) : 0, barColor: '#ff5e3a', active: filter === 'overdue', filterKey: 'overdue' },
+  ];
+
+  $('#statsBar').innerHTML = stats.map(s =>
+    `<div class="stat-card ${s.active ? 'active' : ''}" onclick="window.setFilter('${s.filterKey}')">
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-bar" style="width:${s.barPct}%; background:${s.barColor}"></div>
+    </div>`
+  ).join('');
+}
+
+function renderFilters() {
+  const tabs = [
+    { key: 'all', label: '全部' },
+    { key: 'active', label: '待完成' },
+    { key: 'completed', label: '已完成' },
+    { key: 'overdue', label: '已逾期' },
+  ];
+  team.forEach((m, i) => tabs.push({ key: `person-${i}`, label: m.name }));
+
+  $('#filterTabs').innerHTML = tabs.map(t =>
+    `<button class="filter-tab ${filter === t.key ? 'active' : ''}" onclick="window.setFilter('${t.key}')">${escHtml(t.label)}</button>`
+  ).join('');
+}
+
+function renderTasks() {
+  let filtered = [...tasks];
+
+  if (filter === 'active') filtered = filtered.filter(t => !t.completed);
+  else if (filter === 'completed') filtered = filtered.filter(t => t.completed);
+  else if (filter === 'overdue') filtered = filtered.filter(t => isOverdue(t));
+  else if (filter.startsWith('person-')) {
+    const idx = parseInt(filter.split('-')[1]);
+    filtered = filtered.filter(t => t.assignee === idx);
+  }
+
+  filtered.sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
+
+  const empty = $('#emptyState');
+  const list = $('#taskList');
+
+  if (filtered.length === 0) {
+    list.innerHTML = '';
+    empty.classList.add('visible');
+    if (tasks.length === 0) {
+      $('#emptyTitle').textContent = '还没有任务';
+      $('#emptyDesc').textContent = useSupabase
+        ? '在下方添加第一个任务，全队同步可见'
+        : '在下方添加第一个任务，开始高效协作';
+    } else {
+      $('#emptyTitle').textContent = '没有匹配的任务';
+      $('#emptyDesc').textContent = '尝试切换筛选条件';
+    }
+  } else {
+    empty.classList.remove('visible');
+    list.innerHTML = filtered.map(t => {
+      const m = team[t.assignee] || team[0];
+      const pc = `priority-${t.priority || 'medium'}`;
+      const overdue = isOverdue(t);
+      return `
+        <div class="task-card ${t.completed ? 'completed' : ''}" data-id="${t.id}">
+          <div class="checkbox-wrap">
+            <input type="checkbox" class="task-checkbox"
+              style="--check-color:${m.color}"
+              ${t.completed ? 'checked' : ''}
+              onchange="window.toggleTask('${t.id}', this)">
+          </div>
+          <div class="task-content">
+            <div class="task-title">${escHtml(t.title)}</div>
+            <div class="task-meta">
+              <span class="task-assignee" style="--a-color:${m.color}">${escHtml(m.name)}</span>
+              <span class="priority-dot ${pc}"></span>
+              ${t.due_date ? `<span class="task-due ${overdue ? 'overdue' : ''}">${formatDate(t.due_date)}</span>` : ''}
+              <span class="task-time">${timeAgo(t.created_at)}</span>
+            </div>
+          </div>
+          <button class="task-delete" onclick="window.deleteTask('${t.id}')" title="删除">&times;</button>
+        </div>`;
+    }).join('');
+  }
+}
+
+function renderAddForm() {
+  $('#assigneeSelect').innerHTML = team.map((m, i) =>
+    `<button class="assignee-btn p${i} ${selectedAssignee===i?'selected':''}" onclick="window.selectAssignee(${i})">${m.emoji} ${escHtml(m.name)}</button>`
+  ).join('');
+
+  $('#prioritySelect').innerHTML = [
+    { key: 'high', label: '高优先' },
+    { key: 'medium', label: '中优先' },
+    { key: 'low', label: '低优先' },
+  ].map(p =>
+    `<button class="priority-btn ${selectedPriority===p.key?'selected '+p.key:''}" onclick="window.selectPriority('${p.key}')">${p.label}</button>`
+  ).join('');
+}
+
+// ─── 操作 ────────────────────────────────────
+window.setFilter = function(f) {
+  filter = f;
+  renderStats();
+  renderFilters();
+  renderTasks();
+};
+
+window.selectAssignee = function(i) {
+  selectedAssignee = i;
+  renderAddForm();
+};
+
+window.selectPriority = function(p) {
+  selectedPriority = p;
+  renderAddForm();
+};
+
+window.addTask = async function() {
+  const input = $('#addInput');
+  const title = input.value.trim();
+  if (!title) return;
+
+  const taskData = {
+    title,
+    assignee: selectedAssignee,
+    priority: selectedPriority,
+    due_date: $('#dateInput').value || null,
+  };
+
+  if (useSupabase) {
+    // 乐观更新：先用临时 ID 添加到本地
+    const tempId = 'temp-' + Date.now();
+    const optimistic = {
+      id: tempId,
+      title,
+      completed: false,
+      assignee: selectedAssignee,
+      priority: selectedPriority,
+      due_date: taskData.due_date,
+      created_at: new Date().toISOString(),
+      completed_at: null,
+    };
+    tasks.unshift(optimistic);
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    try {
+      const realTask = await supabaseAddTask(taskData);
+      // 用服务器返回的真实数据替换乐观任务
+      const idx = tasks.findIndex(t => t.id === tempId);
+      if (idx >= 0) tasks[idx] = realTask;
+      renderAll();
+    } catch (e) {
+      tasks = tasks.filter(t => t.id !== tempId);
+      renderAll();
+      showToast('添加失败: ' + (e.message || '网络错误'));
+      return;
+    }
+  } else if (useServer) {
+    try {
+      await apiAddTask(taskData);
+      await apiFetchTasks();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      showToast('添加失败: ' + (e.message || '网络错误'));
+      return;
+    }
+  } else {
+    const task = { ...taskData, id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2), completed: false, created_at: new Date().toISOString(), completed_at: null };
+    tasks.unshift(task);
+    saveLocalTasks();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 重置表单
+  input.value = '';
+  $('#dateInput').value = '';
+  selectedPriority = 'medium';
+  renderAddForm();
+  input.focus();
+};
+
+window.toggleTask = async function(id, checkbox) {
+  const completed = checkbox.checked;
+  const completed_at = completed ? new Date().toISOString() : null;
+
+  // 先更新本地状态
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+  const prevCompleted = task.completed;
+  task.completed = completed;
+  task.completed_at = completed_at;
+
+  if (completed) {
+    spawnParticles(checkbox);
+  }
+
+  renderStats();
+  renderTasks();
+
+  if (useSupabase) {
+    try {
+      await supabaseUpdateTask(id, { completed, completed_at });
+      checkAllDone();
+    } catch (e) {
+      task.completed = prevCompleted;
+      task.completed_at = prevCompleted ? completed_at : null;
+      checkbox.checked = prevCompleted;
+      renderStats();
+      renderTasks();
+      showToast('更新失败: ' + (e.message || '网络错误'));
+    }
+  } else if (useServer) {
+    try {
+      await apiUpdateTask(id, { completed, completed_at });
+      checkAllDone();
+    } catch (e) {
+      task.completed = prevCompleted;
+      task.completed_at = prevCompleted ? completed_at : null;
+      checkbox.checked = prevCompleted;
+      renderStats();
+      renderTasks();
+      showToast('更新失败: ' + (e.message || '网络错误'));
+    }
+  } else {
+    saveLocalTasks();
+    checkAllDone();
+  }
+};
+
+window.deleteTask = async function(id) {
+  const card = document.querySelector(`.task-card[data-id="${id}"]`);
+
+  const doRemove = () => {
+    tasks = tasks.filter(t => t.id !== id);
+    if (!useSupabase && !useServer) saveLocalTasks();
+    renderAll();
+  };
+
+  if (card) {
+    card.classList.add('removing');
+    card.addEventListener('animationend', doRemove, { once: true });
+  } else {
+    doRemove();
+  }
+
+  if (useSupabase) {
+    try {
+      await supabaseDeleteTask(id);
+    } catch (e) {
+      showToast('删除失败: ' + (e.message || '网络错误'));
+      await fetchTasks();
+      renderAll();
+    }
+  } else if (useServer) {
+    try {
+      await apiDeleteTask(id);
+    } catch (e) {
+      showToast('删除失败: ' + (e.message || '网络错误'));
+      await apiFetchTasks();
+      renderAll();
+    }
+  }
+};
+
+// ─── 粒子特效 ────────────────────────────────
+function spawnParticles(el) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const color = getComputedStyle(el).getPropertyValue('--check-color').trim() || '#ff5e3a';
+  const count = 10;
+  const frag = document.createDocumentFragment();
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const dist = 18 + Math.random() * 22;
+    p.style.cssText = `
+      left:${cx}px; top:${cy}px; background:${color};
+      --dx:${Math.cos(angle)*dist}px; --dy:${Math.sin(angle)*dist}px;
+      width:${2.5+Math.random()*3}px; height:${2.5+Math.random()*3}px;
+      animation-delay:${Math.random()*60}ms;
+    `;
+    frag.appendChild(p);
+  }
+  document.body.appendChild(frag);
+  setTimeout(() => document.querySelectorAll('.particle').forEach(p => p.remove()), 600);
+}
+
+// ─── 全员完成庆祝 ────────────────────────────
+function checkAllDone() {
+  if (tasks.length > 0 && tasks.every(t => t.completed)) {
+    showToast('🎉 全部搞定！团队太棒了');
+  }
+}
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── 设置弹窗 ────────────────────────────────
+function openSettings() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h2>团队设置</h2>
+      ${team.map((m, i) => `
+        <div class="modal-field">
+          <label>成员 ${i + 1}</label>
+          <input type="text" value="${escHtml(m.name)}" data-idx="${i}" placeholder="输入姓名">
+        </div>
+      `).join('')}
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modalCancel">取消</button>
+        <button class="btn btn-primary" id="modalSave">保存</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeSettings(overlay);
+  });
+  overlay.querySelector('#modalCancel').addEventListener('click', () => closeSettings(overlay));
+  overlay.querySelector('#modalSave').addEventListener('click', () => {
+    overlay.querySelectorAll('input').forEach(inp => {
+      const idx = parseInt(inp.dataset.idx);
+      if (inp.value.trim()) team[idx].name = inp.value.trim();
+    });
+    saveTeam();
+    closeSettings(overlay);
+    renderAll();
+  });
+}
+
+function closeSettings(overlay) {
+  overlay.style.opacity = '0';
+  overlay.style.transition = 'opacity 150ms ease';
+  setTimeout(() => overlay.remove(), 150);
+}
+
+// ─── 事件绑定 ────────────────────────────────
+$('#settingsBtn').addEventListener('click', openSettings);
+
+$('#addInput').addEventListener('focus', () => {
+  $('#addFormInner').classList.add('expanded');
+});
+$('#addInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    window.addTask();
+  }
+});
+$('#addSubmit').addEventListener('click', window.addTask);
+
+document.addEventListener('click', (e) => {
+  const form = $('#addFormInner');
+  const addForm = $('.add-form');
+  if (form.classList.contains('expanded') && !addForm.contains(e.target)) {
+    form.classList.remove('expanded');
+  }
+});
+
+// ─── 初始化 ──────────────────────────────────
+async function init() {
+  // 检测服务器模式：通过 HTTP 加载且非 Supabase 时使用后端 API
+  if (!useSupabase && window.location.protocol.startsWith('http')) {
+    useServer = true;
+  }
+
+  if (useSupabase) {
+    $('#loadingSpinner').style.display = 'block';
+    $('#taskList').innerHTML = '';
+    $('#emptyState').classList.remove('visible');
+
+    await fetchTasks();
+    subscribeToRealtime();
+
+    $('#loadingSpinner').style.display = 'none';
+  } else if (useServer) {
+    try {
+      tasks = [];
+      await apiFetchTasks();
+    } catch (e) {
+      console.error('服务器连接失败，使用本地存储:', e.message);
+      useServer = false;
+      tasks = loadLocalTasks();
+    }
+  } else {
+    tasks = loadLocalTasks();
+  }
+
+  initialLoadDone = true;
+  renderAll();
+
+  // 午夜自动刷新日期
+  const msToMidnight = new Date().setHours(24,0,0,0) - Date.now();
+  setTimeout(() => { renderDate(); setInterval(renderDate, 86400000); }, msToMidnight);
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "team-task-board",
+  "version": "1.0.0",
+  "description": "团队任务板 - 支持多人协作",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "better-sqlite3": "^11.7.0"
+  }
+}
